@@ -154,6 +154,7 @@ import {
   withDeployFlags,
   applyDeployFlagsForMoveMutable,
   withoutPatrolFields,
+  withoutStaleMarchHolds,
   clearPatrolFieldsMutable,
   isLandMilitaryUnit,
   marchHexDistanceAtOrder,
@@ -6204,7 +6205,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       const newUnits = s.units.map(u => {
         if (u.q !== fromQ || u.r !== fromR || u.ownerId !== HUMAN_ID || u.hp <= 0) return u;
         if (!marchIds.has(u.id) || !isLandMilitaryUnit(u)) return u;
-        const deployed = withoutPatrolFields(withDeployFlags(u, toQ, toR, s.cities));
+        const deployed = withoutStaleMarchHolds(withoutPatrolFields(withDeployFlags(u, toQ, toR, s.cities)));
         return {
           ...deployed,
           attackBuildingTarget: { cityId, q: toQ, r: toR },
@@ -6498,7 +6499,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     const { q, r } = s.selectedHex;
     const newUnits = s.units.map(u => {
       if (u.q !== q || u.r !== r || u.ownerId !== HUMAN_ID || u.hp <= 0) return u;
-      const deployed = withoutPatrolFields(withDeployFlags(u, city.q, city.r, s.cities));
+      const deployed = withoutStaleMarchHolds(withoutPatrolFields(withDeployFlags(u, city.q, city.r, s.cities)));
       return {
         ...deployed,
         defendCityId: cityId,
@@ -7235,7 +7236,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         units = units.map(u => {
           if (u.q !== fromQ || u.r !== fromR || u.ownerId !== HUMAN_ID || u.hp <= 0) return u;
           if (!orderAppliesToUnit(order, u)) return u;
-          const deployed = withoutPatrolFields(withDeployFlags(u, city.q, city.r, s.cities));
+          const deployed = withoutStaleMarchHolds(withoutPatrolFields(withDeployFlags(u, city.q, city.r, s.cities)));
           return {
             ...deployed,
             defendCityId: city.id,
@@ -7257,7 +7258,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           if (u.q !== fromQ || u.r !== fromR || u.ownerId !== HUMAN_ID || u.hp <= 0) return u;
           if (!isLandMilitaryUnit(u)) return u;
           if (!orderAppliesToUnit(order, u)) return u;
-          const deployed = withoutPatrolFields(withDeployFlags(u, city.q, city.r, s.cities));
+          const deployed = withoutStaleMarchHolds(withoutPatrolFields(withDeployFlags(u, city.q, city.r, s.cities)));
           const next: Unit = {
             ...deployed,
             defendCityId: city.id,
@@ -7324,7 +7325,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           if (u.q !== fromQ || u.r !== fromR || u.ownerId !== HUMAN_ID || u.hp <= 0) return u;
           if (!isLandMilitaryUnit(u)) return u;
           if (!orderAppliesToUnit(order, u)) return u;
-          const deployed = withoutPatrolFields(withDeployFlags(u, toQ, toR, s.cities));
+          const deployed = withoutStaleMarchHolds(withoutPatrolFields(withDeployFlags(u, toQ, toR, s.cities)));
           return {
             ...deployed,
             targetQ: toQ,
@@ -7370,7 +7371,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           if (wi < 0) return u;
           if (wi > 0) {
             const waitFor = groups[wi - 1] ?? [];
-            const deployed = withoutPatrolFields(withDeployFlags(u, march.targetQ, march.targetR, s.cities));
+            const deployed = withoutStaleMarchHolds(withoutPatrolFields(withDeployFlags(u, march.targetQ, march.targetR, s.cities)));
             const nextU: Unit = {
               ...deployed,
               status: 'idle' as const,
@@ -7394,7 +7395,7 @@ export const useGameStore = create<GameState>((set, get) => ({
             delete nextU.attackBuildingTarget;
             return nextU;
           }
-          const deployed = withoutPatrolFields(withDeployFlags(u, march.targetQ, march.targetR, s.cities));
+          const deployed = withoutStaleMarchHolds(withoutPatrolFields(withDeployFlags(u, march.targetQ, march.targetR, s.cities)));
           const next: Unit = {
             ...deployed,
             targetQ: march.targetQ,
@@ -7425,7 +7426,7 @@ export const useGameStore = create<GameState>((set, get) => ({
           if (u.q !== fromQ || u.r !== fromR || u.ownerId !== HUMAN_ID || u.hp <= 0) return u;
           if (!isLandMilitaryUnit(u)) return u;
           if (!orderAppliesToUnit(order, u)) return u;
-          const deployed = withoutPatrolFields(withDeployFlags(u, toQ, toR, s.cities));
+          const deployed = withoutStaleMarchHolds(withoutPatrolFields(withDeployFlags(u, toQ, toR, s.cities)));
           return {
             ...deployed,
             attackBuildingTarget: { cityId: city.id, q: toQ, r: toR },

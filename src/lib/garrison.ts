@@ -69,6 +69,19 @@ export function withoutPatrolFields<U extends Unit>(u: U): U {
   return next;
 }
 
+/**
+ * Drop a previous multi-wave or echelon hold when a new explicit order is issued.
+ * `releaseAttackWaveHolds` treats a dead or missing wait-for unit as arrived, so a
+ * leftover hold retargets the unit to the old rally on the next movement tick.
+ */
+export function withoutStaleMarchHolds<U extends Unit>(u: U): U {
+  if (u.attackWaveHold == null && u.marchEchelonHold == null) return u;
+  const next = { ...u };
+  delete next.attackWaveHold;
+  delete next.marchEchelonHold;
+  return next;
+}
+
 /** When issuing movement to targetQ,targetR, strip garrison if leaving the garrison city hex; clear defend if destination is not that city. */
 export function withDeployFlags(u: Unit, targetQ: number, targetR: number, cities: City[]): Unit {
   if (!shouldClearGarrisonForMove(u, targetQ, targetR, cities) && !shouldClearDefendCityForMove(u, targetQ, targetR, cities) && !shouldClearIncorporateForMove(u, targetQ, targetR)) return u;
