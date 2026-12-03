@@ -4,6 +4,7 @@
  *
  * Run: npx tsx scripts/verify-retreat-clock.ts
  */
+import { getVolleyFireBonus } from '../src/lib/combat';
 import { movementTick, stampRetreatOrder } from '../src/lib/military';
 import { RETREAT_DELAY_MS, tileKey, type Tile, type Unit } from '../src/types/game';
 
@@ -133,5 +134,31 @@ const idle = infantry({
 movementTick([idle, shooter], [], tiles, [], [], 1_000);
 assert(idle.targetQ === shooter.q && idle.targetR === shooter.r, 'idle unit still auto-chases');
 assert(idle.status === 'moving', 'auto-chase starts a march');
+
+// Volley damage follows the same clock combat already passes in (simTimeMs).
+const volley = infantry({
+  id: 'volley',
+  ownerId: 'player_human',
+  q: 0,
+  r: 0,
+  type: 'ranged',
+  abilityActive: true,
+  abilityActiveUntil: 4_000,
+});
+assert(getVolleyFireBonus(volley, 1_000) === 1.5, 'volley is active before its sim expiry');
+assert(getVolleyFireBonus(volley, 4_001) === 1, 'volley expires once sim time passes abilityActiveUntil');
+const wallClockVolley = infantry({
+  id: 'volley-wall',
+  ownerId: 'player_human',
+  q: 0,
+  r: 0,
+  type: 'ranged',
+  abilityActive: true,
+  abilityActiveUntil: Date.now() + 3_000,
+});
+assert(
+  getVolleyFireBonus(wallClockVolley, 5_000) === 1.5,
+  'a wall-clock ability stamp never expires against sim time',
+);
 
 console.log('verify-retreat-clock: ok');
