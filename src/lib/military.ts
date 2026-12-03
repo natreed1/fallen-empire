@@ -118,6 +118,38 @@ function maybeApplyRetaliation(
   }
 }
 
+/**
+ * True when this unit is already marching somewhere other than the chase hex.
+ * Auto-chase must not replace a retreat or an explicit move.
+ */
+function explicitMarchBlocksChase(u: Unit, chaseQ: number, chaseR: number): boolean {
+  return (
+    u.status === 'moving' &&
+    u.targetQ !== undefined &&
+    u.targetR !== undefined &&
+    (u.targetQ !== chaseQ || u.targetR !== chaseR)
+  );
+}
+
+/** Drop chase / siege-wait flags that would retarget a unit after a retreat order. */
+function clearOrdersSupersededByRetreat(u: Unit): void {
+  delete u.retaliateUnitId;
+  delete u.retaliateDefenseId;
+  delete u.attackBuildingTarget;
+  delete u.attackWaveHold;
+  delete u.marchEchelonHold;
+}
+
+/**
+ * Schedule a retreat on the simulation clock.
+ * `movementTick` compares `retreatAt` to `simTimeMs`, which stays near zero for a whole match.
+ * A wall-clock stamp (`Date.now()`) is always in the future, so the order never executes.
+ */
+export function stampRetreatOrder(u: Unit, simTimeMs: number): void {
+  u.retreatAt = simTimeMs + RETREAT_DELAY_MS;
+  clearOrdersSupersededByRetreat(u);
+}
+
 function applyPursuitOrders(
   units: Unit[],
   _heroes: Hero[],
@@ -142,6 +174,7 @@ function applyPursuitOrders(
         delete u.retaliateUnitId;
         continue;
       }
+      if (explicitMarchBlocksChase(u, target.q, target.r)) continue;
       u.targetQ = target.q;
       u.targetR = target.r;
       if (u.status === 'idle' || u.status === 'fighting') {
@@ -158,6 +191,7 @@ function applyPursuitOrders(
         delete u.retaliateDefenseId;
         continue;
       }
+      if (explicitMarchBlocksChase(u, tower.q, tower.r)) continue;
       u.targetQ = tower.q;
       u.targetR = tower.r;
       if (u.status === 'idle' || u.status === 'fighting') {
@@ -633,6 +667,7 @@ export function movementTick(
     if (u.hp <= 0 || u.retreatAt == null || u.retreatAt > now || u.aboardShipId) continue;
     const best = pickRetreatHex(u.q, u.r, units, tiles, u.ownerId, isNavalUnitType(u.type));
     if (best) {
+      clearOrdersSupersededByRetreat(u);
       u.targetQ = best[0];
       u.targetR = best[1];
       u.status = 'moving';

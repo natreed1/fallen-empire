@@ -7946,6 +7946,7 @@ function ArmyPanel({ units }: { units: import('@/types/game').Unit[] }) {
   const cities = useGameStore(s => s.cities);
   const selectedHex = useGameStore(s => s.selectedHex);
   const splitStackPending = useGameStore(s => s.splitStackPending);
+  const simTimeMs = useGameStore(s => s.simTimeMs);
 
   const counts: Record<UnitType, number> = {
     infantry: 0, cavalry: 0, ranged: 0, horse_archer: 0, crusader_knight: 0, builder: 0, trebuchet: 0, battering_ram: 0, defender: 0,
@@ -8027,7 +8028,7 @@ function ArmyPanel({ units }: { units: import('@/types/game').Unit[] }) {
           if (getAbilityForUnit(u.type)) abilityTypes.add(u.type);
         }
         if (abilityTypes.size === 0) return null;
-        const now = Date.now();
+        const now = simTimeMs;
         return (
           <div className="border-t border-empire-stone/20 pt-1.5 space-y-1">
             <p className="text-[9px] text-empire-parchment/40 mb-0.5">Abilities</p>
