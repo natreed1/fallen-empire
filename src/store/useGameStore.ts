@@ -46,7 +46,7 @@ import {
   GARRISON_PATROL_RADIUS_MIN, GARRISON_PATROL_RADIUS_MAX,
   TERRITORY_RADIUS,
   WORKERS_PER_LEVEL, BUILDING_IRON_COSTS,
-  RETREAT_DELAY_MS, ASSAULT_ATTACK_DEBUFF, WALL_SECTION_HP, WALL_SECTION_BP_COST,
+  ASSAULT_ATTACK_DEBUFF, WALL_SECTION_HP, WALL_SECTION_BP_COST,
   defenseInstallationMaxHp,
   defenseInstallationCurrentHp,
   AttackCityStyle,
@@ -133,6 +133,7 @@ import { applyAiInstantBuilds, applyAiUpgrades, applyAiRecruitsAsPending } from 
 import { getAiParams } from '@/lib/aiParams';
 import {
   movementTick,
+  stampRetreatOrder,
   combatTick,
   coastalBombardmentTick,
   upkeepTick,
@@ -3482,7 +3483,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       for (const rt of aiPlan.retreats ?? []) {
         const unit = units.find(u => u.id === rt.unitId && u.ownerId === aiPlayerId);
         if (unit && unit.hp > 0 && !unit.retreatAt) {
-          unit.retreatAt = Date.now() + RETREAT_DELAY_MS;
+          stampRetreatOrder(unit, s.simTimeMs);
         }
       }
 
@@ -6516,22 +6517,26 @@ export const useGameStore = create<GameState>((set, get) => ({
     const s = get();
     if (!s.selectedHex) return;
     const { q, r } = s.selectedHex;
-    const at = Date.now() + RETREAT_DELAY_MS;
     set({
-      units: s.units.map(u =>
-        u.q === q && u.r === r && u.ownerId === HUMAN_ID && u.hp > 0 ? { ...u, retreatAt: at } : u
-      ),
+      units: s.units.map(u => {
+        if (u.q !== q || u.r !== r || u.ownerId !== HUMAN_ID || u.hp <= 0) return u;
+        const next = { ...u };
+        stampRetreatOrder(next, s.simTimeMs);
+        return next;
+      }),
     });
     get().addNotification('Retreat ordered (2s delay)', 'warning');
   },
 
   setRetreatStack: (q, r) => {
     const s = get();
-    const at = Date.now() + RETREAT_DELAY_MS;
     set({
-      units: s.units.map(u =>
-        u.q === q && u.r === r && u.ownerId === HUMAN_ID && u.hp > 0 ? { ...u, retreatAt: at } : u
-      ),
+      units: s.units.map(u => {
+        if (u.q !== q || u.r !== r || u.ownerId !== HUMAN_ID || u.hp <= 0) return u;
+        const next = { ...u };
+        stampRetreatOrder(next, s.simTimeMs);
+        return next;
+      }),
     });
     get().addNotification('Retreat ordered (2s delay)', 'warning');
   },
